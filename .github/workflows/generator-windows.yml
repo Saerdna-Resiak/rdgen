@@ -154,6 +154,28 @@ jobs:
           sed -i '/name = "rustdesk"/ {n; s/version = ".*"/version = "${{ inputs.app_version }}"/}' ./Cargo.lock
           grep '^version = ' ./Cargo.toml
 
+      # Fernhilfe (Kunden-EXE): Das Einmalpasswort soll bis zum Schliessen der App gleich bleiben,
+      # damit der Techniker nach einem Verbindungsabbruch mit demselben Code wieder hineinkommt.
+      # RustDesk wechselt es sonst direkt nach jedem erfolgreichen Login. Die Rotation nach
+      # 10 falschen Eingaben (Schutz gegen Durchprobieren) bleibt erhalten.
+      # Nur fuer die App "Fernhilfe"; Techniker- und Host-Builds bleiben unveraendert.
+      - name: Keep one-time password until app closes (Fernhilfe only)
+        if: ${{ env.appname == 'Fernhilfe' }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          p = "src/server/connection.rs"
+          s = open(p, encoding="utf-8").read()
+          pat = re.compile(r"(self\.unauthorized_id = None;\n(?:[ \t]*//[^\n]*\n)*)([ \t]*)password::update_temporary_password\(\);\n")
+          new, n = pat.subn(r"\1\2// Fernhilfe: password stays valid until the app is closed.\n", s, count=1)
+          if n != 1:
+              sys.exit("Fernhilfe patch: rotation after login not found, source layout changed")
+          open(p, "w", encoding="utf-8").write(new)
+          print("Fernhilfe patch applied")
+          PY
+          grep -n "Fernhilfe: password stays valid" src/server/connection.rs
+
       - name: Apply allow_custom_update patch
         continue-on-error: true
         if: ${{ env.update_public_key != '' }}
