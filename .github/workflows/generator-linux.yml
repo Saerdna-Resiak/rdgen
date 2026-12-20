@@ -165,16 +165,24 @@ jobs:
           sed -i '/name = "rustdesk"/ {n; s/version = ".*"/version = "${{ inputs.app_version }}"/}' ./Cargo.lock
           grep '^version = ' ./Cargo.toml
 
+      # Eigene Update-Funktion: Patch aus DIESEM Fork, fest auf den laufenden Commit
+      # (nicht aus dem fremden master). Bricht den Build ab, wenn eine Stelle nicht passt,
+      # statt still ohne Update-Funktion weiterzubauen.
       - name: Apply allow_custom_update patch
-        continue-on-error: true
         if: ${{ env.update_public_key != '' }}
         shell: bash
         run: |
-          curl -sSL -o allow_custom_update.py https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/allow_custom_update.py
+          set -euo pipefail
+          curl -fsSL -o allow_custom_update.py "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/patches/allow_custom_update.py"
           python3 allow_custom_update.py \
             --rustdesk-root . \
             --update-url "${{ env.downloadLink}}/api/version/latest" \
-            --ed25519-public-key "${{ env.update_public_key }}"
+            --ed25519-public-key "${{ env.update_public_key }}" | tee allow_custom_update.log
+          if grep -q '^\[WARN\]\|^\[ERROR\]' allow_custom_update.log; then
+            echo "::error::allow_custom_update patch did not apply cleanly"; exit 1
+          fi
+          grep -q "custom-update" src/update_metadata.rs
+          rm -f allow_custom_update.py allow_custom_update.log
 
       - name: Set Swap Space
         if: ${{ matrix.job.arch == 'x86_64' }}
@@ -952,16 +960,24 @@ jobs:
           sed -i '/name = "rustdesk"/ {n; s/version = ".*"/version = "${{ inputs.app_version }}"/}' ./Cargo.lock
           grep '^version = ' ./Cargo.toml
 
+      # Eigene Update-Funktion: Patch aus DIESEM Fork, fest auf den laufenden Commit
+      # (nicht aus dem fremden master). Bricht den Build ab, wenn eine Stelle nicht passt,
+      # statt still ohne Update-Funktion weiterzubauen.
       - name: Apply allow_custom_update patch
-        continue-on-error: true
         if: ${{ env.update_public_key != '' }}
         shell: bash
         run: |
-          curl -sSL -o allow_custom_update.py https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/allow_custom_update.py
+          set -euo pipefail
+          curl -fsSL -o allow_custom_update.py "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/patches/allow_custom_update.py"
           python3 allow_custom_update.py \
             --rustdesk-root . \
             --update-url "${{ env.downloadLink}}/api/version/latest" \
-            --ed25519-public-key "${{ env.update_public_key }}"
+            --ed25519-public-key "${{ env.update_public_key }}" | tee allow_custom_update.log
+          if grep -q '^\[WARN\]\|^\[ERROR\]' allow_custom_update.log; then
+            echo "::error::allow_custom_update patch did not apply cleanly"; exit 1
+          fi
+          grep -q "custom-update" src/update_metadata.rs
+          rm -f allow_custom_update.py allow_custom_update.log
 
       - name: Download Binary
         uses: actions/download-artifact@master
@@ -1124,16 +1140,24 @@ jobs:
           sed -i '/name = "rustdesk"/ {n; s/version = ".*"/version = "${{ inputs.app_version }}"/}' ./Cargo.lock
           grep '^version = ' ./Cargo.toml
 
+      # Eigene Update-Funktion: Patch aus DIESEM Fork, fest auf den laufenden Commit
+      # (nicht aus dem fremden master). Bricht den Build ab, wenn eine Stelle nicht passt,
+      # statt still ohne Update-Funktion weiterzubauen.
       - name: Apply allow_custom_update patch
-        continue-on-error: true
         if: ${{ env.update_public_key != '' }}
         shell: bash
         run: |
-          curl -sSL -o allow_custom_update.py https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/allow_custom_update.py
+          set -euo pipefail
+          curl -fsSL -o allow_custom_update.py "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/patches/allow_custom_update.py"
           python3 allow_custom_update.py \
             --rustdesk-root . \
             --update-url "${{ env.downloadLink}}/api/version/latest" \
-            --ed25519-public-key "${{ env.update_public_key }}"
+            --ed25519-public-key "${{ env.update_public_key }}" | tee allow_custom_update.log
+          if grep -q '^\[WARN\]\|^\[ERROR\]' allow_custom_update.log; then
+            echo "::error::allow_custom_update patch did not apply cleanly"; exit 1
+          fi
+          grep -q "custom-update" src/update_metadata.rs
+          rm -f allow_custom_update.py allow_custom_update.log
 
       - name: Download Binary
         uses: actions/download-artifact@master
